@@ -26,7 +26,8 @@ histories = {}
 
 KEYBOARD = ReplyKeyboardMarkup(
     [["📊 الإحصائيات", "🎯 تحليل الجولة"],
-     ["➕ إضافة نتيجة", "🧹 مسح السجل"],
+     ["➕ إضافة نتيجة", "🔄 تحديث النتائج"],
+     ["🧹 مسح السجل"],
      ["ℹ️ المساعدة"]],
     resize_keyboard=True
 )
@@ -183,25 +184,52 @@ async def clear_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+
 async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.message.text.strip()
     uid = update.effective_user.id
 
     if message == "📊 الإحصائيات":
         await update.message.reply_text(
-            stats_text(get_history(uid)), reply_markup=KEYBOARD
+            stats_text(get_history(uid)),
+            reply_markup=KEYBOARD
         )
         return
 
     if message == "🎯 تحليل الجولة":
         await update.message.reply_text(
-            signal_text(get_history(uid)), reply_markup=KEYBOARD
+            signal_text(get_history(uid)),
+            reply_markup=KEYBOARD
         )
         return
 
     if message == "➕ إضافة نتيجة":
         await update.message.reply_text(
-            "أرسل نتيجة واحدة أو عدة نتائج، كل نتيجة في سطر."
+            "أرسل نتيجة واحدة أو عدة نتائج.\n"
+            "مثال:\n1.45\n2.30\n4.80",
+            reply_markup=KEYBOARD
+        )
+        return
+
+    if message == "🔄 تحديث النتائج":
+        data = get_history(uid)
+        recent = data[-10:]
+
+        if not recent:
+            reply = "📭 لا توجد نتائج مسجلة حتى الآن."
+        else:
+            reply = (
+                "🔄 آخر النتائج المسجلة:\n\n"
+                + "\n".join(
+                    f"{x:.2f}x" for x in reversed(recent)
+                )
+                + f"\n\n📊 مجموع النتائج: {len(data)}"
+                + "\n\nتم تحديث عرض السجل."
+            )
+
+        await update.message.reply_text(
+            reply,
+            reply_markup=KEYBOARD
         )
         return
 
@@ -237,7 +265,6 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "استخدم زر 📊 الإحصائيات لعرض التحليل.",
         reply_markup=KEYBOARD
     )
-
 
 def main():
     load_history()
